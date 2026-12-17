@@ -1,0 +1,8 @@
+@using TaskTracker
+<tr><td><a href="@($"/items/{Item.Id}")">@Item.Name</a></td><td>@Item.Description</td><td>@Item.DueDate.ToString("dd.MM.yyyy")</td><td>@(Item.Completed ? "Да" : "Нет")</td><td>
+<a href="@($"/items/edit/{Item.Id}")">Редактировать</a>
+<button @onclick="() => Delete.InvokeAsync(Item.Id)">Удалить</button></td></tr>
+@code {
+    [Parameter, EditorRequired] public TaskItem Item { get; set; } = default!;
+    [Parameter] public EventCallback<int> Delete { get; set; }
+}

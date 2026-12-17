@@ -1,0 +1,15 @@
+@page "/items/{Id:int}"
+@using TaskTracker
+@inject IDirectoryService Directory
+<h1>Карточка записи</h1>
+@if (item is null) { <p>Запись не найдена.</p> }
+else
+{
+    <dl><dt>Название</dt><dd>@item.Name</dd><dt>Описание</dt><dd>@item.Description</dd><dt>Срок выполнения</dt><dd>@item.DueDate.ToString("dd.MM.yyyy")</dd><dt>Выполнена</dt><dd>@(item.Completed ? "Да" : "Нет")</dd></dl>
+}
+<a href="/items">К списку</a>
+@code {
+    [Parameter] public int Id { get; set; }
+    private TaskItem? item;
+    protected override void OnParametersSet() => item = Directory.Snapshot().FirstOrDefault(contact => contact.Id == Id);
+}

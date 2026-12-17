@@ -1,0 +1,53 @@
+@page "/"
+@page "/items"
+@rendermode InteractiveServer
+@using TaskTracker
+@using System.Collections.Specialized
+@implements IDisposable
+@inject IDirectoryService Directory
+<PageTitle>Трекер задач</PageTitle>
+<h1>Трекер задач</h1>
+<input aria-label="Поиск" placeholder="Поиск по списку" @bind="query" @bind:event="oninput" />
+<a href="/items/add">Добавить</a>
+<table class="table">
+<thead><tr>
+@foreach (var heading in headings)
+{
+    <th><button @onclick="() => Sort(heading)">@heading</button></th>
+}
+<th>Действия</th></tr></thead>
+<tbody>
+@foreach (var contact in Visible())
+{
+    <ItemRow @key="contact.Id" Item="contact" Delete="Directory.Delete" />
+}
+</tbody></table>
+@code {
+    private readonly string[] headings = ["Название", "Описание", "Срок выполнения", "Выполнена"];
+    private string query = "";
+    private string column = "Название";
+    private bool descending;
+    protected override void OnInitialized() => Directory.Changed += Refresh;
+    private void Refresh(object? sender, NotifyCollectionChangedEventArgs args) =>
+        _ = InvokeAsync(async () => { await Task.Yield(); StateHasChanged(); });
+    public void Dispose() => Directory.Changed -= Refresh;
+    private void Sort(string heading)
+    {
+        descending = column == heading && !descending;
+        column = heading;
+    }
+    private IEnumerable<TaskItem> Order<T>(IEnumerable<TaskItem> items, Func<TaskItem, T> key) =>
+        descending ? items.OrderByDescending(key) : items.OrderBy(key);
+    private IEnumerable<TaskItem> Visible()
+    {
+        var filtered = Directory.Snapshot().Where(item => new[] { item.Name, item.Description }
+            .Any(value => value.Contains(query, StringComparison.CurrentCultureIgnoreCase)));
+        return column switch
+        {
+            "Описание" => Order(filtered, item => item.Description),
+            "Срок выполнения" => Order(filtered, item => item.DueDate),
+            "Выполнена" => Order(filtered, item => item.Completed),
+            _ => Order(filtered, item => item.Name)
+        };
+    }
+}

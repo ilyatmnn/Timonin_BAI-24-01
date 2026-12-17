@@ -1,0 +1,32 @@
+@page "/items/add"
+@page "/items/edit/{Id:int}"
+@rendermode InteractiveServer
+@using TaskTracker
+@inject IDirectoryService Directory
+@inject NavigationManager Navigation
+<h1>@(Id is null ? "Новая запись" : "Редактирование записи")</h1>
+@if (item is null) { <p>Запись не найдена.</p> }
+else
+{
+    <EditForm Model="item" OnValidSubmit="Save" FormName="contact">
+        <DataAnnotationsValidator />
+        <p><label>Название <InputText @bind-Value="item.Name" /></label><ValidationMessage For="() => item.Name" /></p>
+        <p><label>Описание <InputTextArea @bind-Value="item.Description" /></label><ValidationMessage For="() => item.Description" /></p>
+        <p><label>Срок выполнения <InputDate @bind-Value="item.DueDate" /></label><ValidationMessage For="() => item.DueDate" /></p>
+        <p><label>Выполнена <InputCheckbox @bind-Value="item.Completed" /></label><ValidationMessage For="() => item.Completed" /></p>
+        <button type="submit">Сохранить</button>
+    </EditForm>
+}
+<a href="/items">К списку</a>
+@code {
+    [Parameter] public int? Id { get; set; }
+    private TaskItem? item;
+    protected override void OnParametersSet() =>
+        item = Id is null ? new TaskItem() : Directory.Snapshot().FirstOrDefault(contact => contact.Id == Id);
+    private void Save()
+    {
+        if (item is null) return;
+        Directory.Save(item);
+        Navigation.NavigateTo("/items");
+    }
+}
